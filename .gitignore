@@ -1,0 +1,13 @@
+# 베이스 모델·어댑터·데이터셋은 저장소에 올리지 않습니다(릴리스 번들로 배포).
+model/
+outputs/
+dataset/
+logs/
+*.bin
+*.safetensors
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.env

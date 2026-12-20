@@ -6,7 +6,7 @@ Solar 10.7B + LoRA (hira_lora_20251217_001)
 ================================================================================
 포트: 8888
 URL: /opnAI
-접속: http://localhost:설정포트/proxy/8888/opnAI
+접속: http://localhost:8888/opnAI (프록시 경유 시 /proxy/8888/opnAI)
 ================================================================================
 """
 
@@ -25,11 +25,9 @@ sys.modules['bitsandbytes.cuda_setup'] = None
 sys.modules['bitsandbytes.functional'] = None
 # ========================================
 
-import json
 import time
 import logging
 import argparse
-from datetime import datetime
 
 import torch
 from flask import Flask, request, jsonify, Response
@@ -818,7 +816,7 @@ HTML_TEMPLATE = '''<!DOCTYPE html>
             var typingId = showTyping();
 
             try {
-                var response = await fetch('/proxy/8888/opnAI/generate', {
+                var response = await fetch(apiBase() + '/generate', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -856,6 +854,21 @@ HTML_TEMPLATE = '''<!DOCTYPE html>
             userInput.focus();
         }
 
+        // 현재 페이지 경로 기준 API 주소 (/opnAI, /opnAI/, /proxy/<포트>/opnAI 모두 지원)
+        function apiBase() {
+            return window.location.pathname.replace(/\\/+$/, '');
+        }
+
+        // HTML 특수문자 이스케이프 (입력·모델 응답이 HTML로 해석되지 않도록)
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         // 메시지 추가
         function addMessage(role, content, tokens, elapsed) {
             var div = document.createElement('div');
@@ -867,7 +880,7 @@ HTML_TEMPLATE = '''<!DOCTYPE html>
                 meta = '<div class="message-meta">⏱ ' + elapsed + '초 | ' + tokens + ' tokens</div>';
             }
 
-            var formattedContent = content.split('\\n').join('<br>');
+            var formattedContent = escapeHtml(content).split('\\n').join('<br>');
 
             div.innerHTML = '<div class="avatar">' + avatar + '</div><div class="message-content"><div class="bubble">' + formattedContent + '</div>' + meta + '</div>';
 
@@ -1078,7 +1091,7 @@ def main():
     logger.info("=" * 60)
     logger.info("Flask 서버 시작")
     logger.info("  포트: %s", args.port)
-    logger.info("  접속: http://0.0.0.0:0000/proxy/%s/opnAI", args.port)  # localhost
+    logger.info("  접속: http://%s:%s/opnAI (프록시 경유 시 /proxy/%s/opnAI)", args.host, args.port, args.port)
     logger.info("=" * 60)
     
     app.run(host=args.host, port=args.port, debug=False, threaded=True)
